@@ -24,9 +24,10 @@ import numpy as np
 
 from .engine_base import AXLE_KEYS, REF_LOAD_LB
 
-from .me_core.f_njit_functions import (ff_calc_Nf, ff_apply_wander, ff_calc_nEQ_AC, ff_calc_eps_plastic_AC,  # noqa: E402
-                              ff_calc_nEQ_BASE, ff_calc_eps_plastic_BASE, f_calc_IRI,
-                              f_BUFC_CritStrains, f_TDFC_CritStrains, f_rut_CritStrains)
+from .me_core.f_njit_functions import (ff_calc_Nf, ff_apply_wander, ff_calc_nEQ_AC,
+                                       ff_calc_eps_plastic_AC,  # noqa: E402
+                                       ff_calc_nEQ_BASE, ff_calc_eps_plastic_BASE, f_calc_IRI,
+                                       f_BUFC_CritStrains, f_TDFC_CritStrains, f_rut_CritStrains)
 
 AX_LOADS = {"si": "siLoadsLb", "ta": "taLoadsLb", "tr": "trLoadsLb", "qd": "qdLoadsLb"}
 
@@ -78,7 +79,7 @@ def damage_at_loads(ec_by_load, X, E, N_mo, Bi, ki, C, CH, X_Wander):
     return D_mx
 
 
-RUT_MONOTONE = True   # plastic strain never decreases (see _no_decrease); False = legacy behaviour
+RUT_MONOTONE = True  # plastic strain never decreases (see _no_decrease); False = legacy behaviour
 
 
 def _no_decrease(ep_new, ep_old):
@@ -144,7 +145,8 @@ def wander_profile(e, X, X_Wander):
     of the normal distribution, the ones used for fatigue).  The strain is taken as zero outside X.
     Against Pavement ME (which reports rutting per layer) this reproduces the AC layers; in the
     unbound layers Pavement ME shows no wander effect, hence the option value "ac"."""
-    e = np.atleast_2d(np.asarray(e, float)); X = np.asarray(X, float)
+    e = np.atleast_2d(np.asarray(e, float));
+    X = np.asarray(X, float)
     out = np.zeros_like(e)
     for w in X_Wander:
         for i in range(e.shape[0]):
@@ -316,9 +318,9 @@ def run_miners(S1, engine, inps, opt, log=print, record=None):
         Dbu_cum[nE] = sum(Dbu_ax.values());
         Dtd_cum[nE] = sum(Dtd_ax.values())
         FCbu[nE] = 0.0 if Dbu_cum[nE] <= 0 else (1 / 60) * (
-                    C_TF_bu[2] / (1 + exp(Cp1 * C_TF_bu[0] + Cp2 * C_TF_bu[1] * log10(Dbu_cum[nE] * 100))))
+                C_TF_bu[2] / (1 + exp(Cp1 * C_TF_bu[0] + Cp2 * C_TF_bu[1] * log10(Dbu_cum[nE] * 100))))
         FCtd[nE] = 0.0 if Dtd_cum[nE] <= 0 else 10.56 * (
-                    C_TF_td[2] / (1 + exp(C_TF_td[0] - C_TF_td[1] * log10(Dtd_cum[nE] * 100))))
+                C_TF_td[2] / (1 + exp(C_TF_td[0] - C_TF_td[1] * log10(Dtd_cum[nE] * 100))))
         FCtd_perc = FCtd[nE] / 5280 * 3 / 12 * 100
         FCtot = (FCbu[nE] / 100 + FCtd_perc / 100 - (FCbu[nE] / 100 * FCtd_perc / 100) / 100) * 100
         IRI[nE] = f_calc_IRI(IRIo, FCtot, rutTOT[nE], TC_mo[iMnt], iMnt, S1["FreezeIndex"], S1["Prec_in_an_avg"],

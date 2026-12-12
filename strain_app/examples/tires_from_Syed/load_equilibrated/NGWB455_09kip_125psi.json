@@ -1,0 +1,90 @@
+{
+  "name": "NGWB 455, 9 kip / 125 psi, load-equilibrated model - single wide-base tire; 45 circles",
+  "load": {
+    "type": "circles",
+    "circles": [
+      {"x_in": -6.094, "y_in": -1.8857, "radius_in": 0.9429, "pressure_psi": 75.2},
+      {"x_in": -6.094, "y_in": 0, "radius_in": 0.9429, "pressure_psi": 75.2},
+      {"x_in": -6.094, "y_in": 1.8857, "radius_in": 0.9429, "pressure_psi": 75.2},
+      {"x_in": -4.4279, "y_in": -2.8929, "radius_in": 0.7232, "pressure_psi": 113.8},
+      {"x_in": -4.4279, "y_in": -1.4465, "radius_in": 0.7232, "pressure_psi": 113.8},
+      {"x_in": -4.4279, "y_in": 0, "radius_in": 0.7232, "pressure_psi": 113.8},
+      {"x_in": -4.4279, "y_in": 1.4465, "radius_in": 0.7232, "pressure_psi": 113.8},
+      {"x_in": -4.4279, "y_in": 2.8929, "radius_in": 0.7232, "pressure_psi": 113.8},
+      {"x_in": -2.9674, "y_in": -2.9495, "radius_in": 0.7374, "pressure_psi": 117.2},
+      {"x_in": -2.9674, "y_in": -1.4747, "radius_in": 0.7374, "pressure_psi": 117.2},
+      {"x_in": -2.9674, "y_in": 0, "radius_in": 0.7374, "pressure_psi": 117.2},
+      {"x_in": -2.9674, "y_in": 1.4747, "radius_in": 0.7374, "pressure_psi": 117.2},
+      {"x_in": -2.9674, "y_in": 2.9495, "radius_in": 0.7374, "pressure_psi": 117.2},
+      {"x_in": -1.54, "y_in": -3.4497, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": -1.54, "y_in": -2.0698, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": -1.54, "y_in": -0.6899, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": -1.54, "y_in": 0.6899, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": -1.54, "y_in": 2.0698, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": -1.54, "y_in": 3.4497, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": 0, "y_in": -3.4004, "radius_in": 0.8501, "pressure_psi": 129.3},
+      {"x_in": 0, "y_in": -1.7002, "radius_in": 0.8501, "pressure_psi": 129.3},
+      {"x_in": 0, "y_in": 0, "radius_in": 0.8501, "pressure_psi": 129.3},
+      {"x_in": 0, "y_in": 1.7002, "radius_in": 0.8501, "pressure_psi": 129.3},
+      {"x_in": 0, "y_in": 3.4004, "radius_in": 0.8501, "pressure_psi": 129.3},
+      {"x_in": 1.54, "y_in": -3.4497, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": 1.54, "y_in": -2.0698, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": 1.54, "y_in": -0.6899, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": 1.54, "y_in": 0.6899, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": 1.54, "y_in": 2.0698, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": 1.54, "y_in": 3.4497, "radius_in": 0.6899, "pressure_psi": 124.9},
+      {"x_in": 2.9241, "y_in": -3.4705, "radius_in": 0.6941, "pressure_psi": 117.2},
+      {"x_in": 2.9241, "y_in": -2.0823, "radius_in": 0.6941, "pressure_psi": 117.2},
+      {"x_in": 2.9241, "y_in": -0.6941, "radius_in": 0.6941, "pressure_psi": 117.2},
+      {"x_in": 2.9241, "y_in": 0.6941, "radius_in": 0.6941, "pressure_psi": 117.2},
+      {"x_in": 2.9241, "y_in": 2.0823, "radius_in": 0.6941, "pressure_psi": 117.2},
+      {"x_in": 2.9241, "y_in": 3.4705, "radius_in": 0.6941, "pressure_psi": 117.2},
+      {"x_in": 4.3081, "y_in": -3.4497, "radius_in": 0.6899, "pressure_psi": 113.8},
+      {"x_in": 4.3081, "y_in": -2.0698, "radius_in": 0.6899, "pressure_psi": 113.8},
+      {"x_in": 4.3081, "y_in": -0.6899, "radius_in": 0.6899, "pressure_psi": 113.8},
+      {"x_in": 4.3081, "y_in": 0.6899, "radius_in": 0.6899, "pressure_psi": 113.8},
+      {"x_in": 4.3081, "y_in": 2.0698, "radius_in": 0.6899, "pressure_psi": 113.8},
+      {"x_in": 4.3081, "y_in": 3.4497, "radius_in": 0.6899, "pressure_psi": 113.8},
+      {"x_in": 5.9485, "y_in": -1.9009, "radius_in": 0.9504, "pressure_psi": 75.2},
+      {"x_in": 5.9485, "y_in": 0, "radius_in": 0.9504, "pressure_psi": 75.2},
+      {"x_in": 5.9485, "y_in": 1.9009, "radius_in": 0.9504, "pressure_psi": 75.2}
+    ]
+  },
+  "layers": [
+    {
+      "name": "AC",
+      "type": "elastic",
+      "thickness_in": 5.0,
+      "E_psi": 400000,
+      "nu": 0.35,
+      "unit_weight_pcf": 145
+    },
+    {
+      "name": "Base",
+      "type": "elastic",
+      "thickness_in": 8.0,
+      "E_psi": 40000,
+      "nu": 0.4,
+      "unit_weight_pcf": 135
+    },
+    {
+      "name": "Subbase",
+      "type": "elastic",
+      "thickness_in": 12.0,
+      "E_psi": 20000,
+      "nu": 0.4,
+      "unit_weight_pcf": 130
+    },
+    {
+      "name": "Subgrade",
+      "type": "elastic",
+      "E_psi": 5000,
+      "nu": 0.45,
+      "unit_weight_pcf": 120
+    }
+  ],
+  "output": {"asphalt_bottom_layer": 1},
+  "domain": {"width_in": null, "depth_in": null},
+  "mesh": {"scale": 1.3, "import_file": null},
+  "solver": {"gauss_points": 16, "max_iter": 60, "reliability_pct": 95, "max_error_pct": 2.0, "atm_pressure_psi": 14.706}
+}
