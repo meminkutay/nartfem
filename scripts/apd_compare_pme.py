@@ -17,6 +17,12 @@ and for the whole batch:
     summary-<engine>-vs-pme_ratios.png    distribution of the ratio nartfem-apd / Pavement ME per quantity
     failed-<engine>-vs-pme.csv            projects that could not be compared, with the reason
 PER_PROJECT_FIGURES = False skips the three figures per project (a batch of 141 then takes seconds).
+TOP_DOWN = True adds two quantities (two different top-down models, so this is a side-by-side view, not a
+check): "Top-down cracking (% lane area)" - Pavement ME v3 reports % lane area, nartfem-apd reports ft/mile
+(legacy NCHRP 1-37A model), converted here exactly as nartfem.apd.distress does before the IRI equation
+(ft/mile / 5280 * 3 ft / 12 ft * 100) - and "IRI with Pavement ME top-down cracking (in/mile)": the
+nartfem-apd IRI recomputed with Pavement ME's top-down % in the fatigue term (needs APD_IN_DIR for C2).
+TOP_DOWN = False gives the outputs of the earlier version unchanged.
 
 Pavement ME files used (all in the run's output folder):
     Report.json    distresses by month (mean and at reliability), bottom-up damage, base and subgrade
@@ -38,7 +44,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 # ----------------------------------------------------------------------------- CONFIG
-BASE = "/Users/Kutay/Documents/_Pavement_ME_runs_local/Flexible"
+BASE = "/Users/Kutay/PMED_MEAPA_runs/PMEDRuns/Flexible"
 CONFIG = dict(
     APD_OUT_DIR=f"{BASE}/Inputs_apd_json/out",     # nartfem-apd outputs (<name>-<engine>-output.json)
     APD_IN_DIR=f"{BASE}/Inputs_apd_json",          # the .apd.json inputs (truck count check); None = skip
@@ -47,10 +53,33 @@ CONFIG = dict(
     ENGINE="matlea",
     NAMES=None,                                    # None = every project found; or ["1_D__IRI_Rutting", ...]
     PER_PROJECT_FIGURES=False,                      # False: only the CSVs and the batch figures
+    TOP_DOWN=True,                                 # True: also compare top-down cracking (see the docstring)
     MODULUS_MONTHS=60,                             # months shown in the modulus figure
     DPI=130,
 )
 # -------------------------------------------------------------------------------------
+
+TOP_DOWN = bool(CONFIG.get("TOP_DOWN", False))
+TD_PCT_PER_FT_MILE = 100.0 * 3.0 / 12.0 / 5280.0     # ft/mile -> % lane area, as in nartfem.apd.distress (FCtd_perc)
+LAB_TD = "Top-down cracking (% lane area)"
+LAB_IRI_TD = "IRI with Pavement ME top-down cracking (in/mile)"
+
+
+def apd_topdown_pct(a):
+    """nartfem-apd top-down cracking (ft/mile, legacy model) as % lane area, the form that enters its IRI."""
+    return a["FCtd_mo"] * TD_PCT_PER_FT_MILE
+
+
+def apd_iri_with_pme_topdown(p, a, n):
+    """nartfem-apd IRI with Pavement ME's top-down % in place of its own in the fatigue term; None without C2."""
+    try:
+        c2 = float(a["input"]["analysis"]["calibration"]["cIRI"][1])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+    bu, td_a, td_p = a["FCbu_mo"][:n], apd_topdown_pct(a)[:n], p["FCtd_pct"][:n]
+    fctot = lambda td: bu + td - bu * td / 1.0e4           # same combination as distress.py (FCtot)
+    return a["IRI_mo"][:n] - c2 * (fctot(td_a) - fctot(td_p))
+
 
 C_PME, C_APD = "#257de0", "#f47230"       # validated pair (colour-vision safe); line style differs as well
 DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -198,6 +227,10 @@ def end_of_life(p, a):
             ("Bottom-up cracking at reliability (%)", p["FCbu_rel"][i], a["fcbuAtRel"][i]),
             ("Cumulative ESALs", p["esal"][i], a["esal"][i] if a.get("esal") is not None else np.nan),
             ("Cumulative trucks, design lane", p["trucks"][i], a["trucks"][i] if "trucks" in a else np.nan)]
+    if TOP_DOWN:
+        rows.append((LAB_TD, p["FCtd_pct"][i], apd_topdown_pct(a)[i]))
+        alt = apd_iri_with_pme_topdown(p, a, n)
+        rows.append((LAB_IRI_TD, p["IRI"][i], alt[i] if alt is not None else np.nan))
     for lab, yp, ya in layer_pairs(p, a):
         rows.append(("Rutting of %s (in)" % lab, yp[i], ya[i]))
     m = modulus_pairs(p, a)
@@ -280,7 +313,13 @@ def plot_distress(p, a, name, engine, fout, dpi):
               ("Bottom-up fatigue damage (%)", p["Dbu_pct"], a["Dbu_pct"]),
               ("Thermal cracking (ft/mile)", p["TC"], a["TC_mo"]),
               ("Cumulative ESALs", p["esal"], a.get("esal"))]
-    fig, axs = plt.subplots(3, 3, figsize=(12, 9))
+    if TOP_DOWN:
+        panels.append((LAB_TD + ": two different models", p["FCtd_pct"], apd_topdown_pct(a)))
+        panels.append((LAB_IRI_TD, p["IRI"], apd_iri_with_pme_topdown(p, a, n)))
+    nr = -(-len(panels) // 3)
+    fig, axs = plt.subplots(nr, 3, figsize=(12, 3 * nr))
+    for ax in axs.ravel()[len(panels):]:
+        ax.set_visible(False)
     for ax, (title, yp, ya) in zip(axs.ravel(), panels):
         hp, = ax.plot(t, yp[:n], color=C_PME, lw=2, label="Pavement ME")
         ha = None
@@ -361,6 +400,10 @@ SUMMARY = [("IRI (in/mile)", "IRI (in/mile)", False),
            ("AC rutting at reliability (in)", "AC rutting at reliability (in)", False),
            ("Bottom-up cracking at reliability (%)", "Bottom-up cracking at reliability (%)", True)]
 N_SCATTER = 9                    # the first N_SCATTER quantities of SUMMARY are drawn
+if TOP_DOWN:                     # the two top-down quantities go after the nine drawn before, and are drawn too
+    SUMMARY = SUMMARY[:N_SCATTER] + [(LAB_TD, LAB_TD + ": two different models", False),
+                                     (LAB_IRI_TD, LAB_IRI_TD, False)] + SUMMARY[N_SCATTER:]
+    N_SCATTER += 2
 
 
 def project_info(a):
@@ -448,7 +491,10 @@ def batch_stats(T, fout):
 
 def plot_scatter(T, engine, fout, dpi):
     items = SUMMARY[:N_SCATTER]
-    fig, axs = plt.subplots(3, 3, figsize=(12, 11.5))
+    nr = -(-len(items) // 3)
+    fig, axs = plt.subplots(nr, 3, figsize=(12, 11.5 * nr / 3))
+    for ax in axs.ravel()[len(items):]:
+        ax.set_visible(False)
     for ax, (lab, title, logax) in zip(axs.ravel(), items):
         nm, x, y = T[lab]
         _style(ax, title)
