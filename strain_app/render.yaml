@@ -19,6 +19,8 @@ services:
         value: "3.12.7"
       - key: NARTFEM_STRAIN_PASSWORD   # at least 8 characters; typed in Render, never stored here
         sync: false
+      - key: NARTFEM_STRAIN_SLACK_WEBHOOK   # optional: Slack message at every sign-in; set in Render, never here
+        sync: false
       - key: NARTFEM_STRAIN_MAX_RUNS
         value: "1"
       - key: NARTFEM_STRAIN_MAX_CASES

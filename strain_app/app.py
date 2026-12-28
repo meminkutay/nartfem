@@ -21,6 +21,10 @@ WEB               python app.py --web
       NARTFEM_STRAIN_MAX_CASES     most sweep cases accepted per run (default 24)
       NARTFEM_STRAIN_SESSION_HOURS hours without activity before a visitor must
                                    sign in again (default 12)
+      NARTFEM_STRAIN_SLACK_WEBHOOK optional - Slack incoming-webhook address.  When set,
+                                   the sign-in page asks for a name and every sign-in is
+                                   posted to that Slack channel (default: off)
+      NARTFEM_STRAIN_TIMEZONE      time zone of the Slack messages (default America/Detroit)
 
 Other commands:
     python app.py --selftest        run every example once and print key results
@@ -37,7 +41,9 @@ import socket
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -64,6 +70,8 @@ class Config:
     max_runs = 1
     max_cases = 24
     session_s = 12 * 3600.0
+    slack = ""             # Slack webhook address; "" = no sign-in messages
+    tz = "America/Detroit"
 
 
 CFG = Config()
@@ -176,6 +184,31 @@ def _new_session():
         token = secrets.token_urlsafe(32)
         SESSIONS[token] = Session()
         return token
+
+
+def _slack_text(name):
+    """Text of one sign-in message ("&", "<" and ">" are Slack control characters)."""
+    try:
+        from zoneinfo import ZoneInfo
+        now = datetime.now(ZoneInfo(CFG.tz))
+    except Exception:                              # unknown zone, or no time-zone data
+        now = datetime.now(timezone.utc)
+    for a, b in (("&", "&amp;"), ("<", "&lt;"), (">", "&gt;")):
+        name = name.replace(a, b)
+    return "Strain Calculator: %s signed in, %s" % (name, now.strftime("%b %d, %Y, %I:%M %p %Z"))
+
+
+def _notify_sign_in(name):
+    """Post a sign-in to Slack in the background; a failure never affects the visitor."""
+    def post(text):
+        try:
+            req = urllib.request.Request(CFG.slack, data=json.dumps({"text": text}).encode("utf-8"),
+                                         headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=10).close()
+        except Exception as e:                     # the webhook address is a secret: never print it
+            print("Slack message not sent (%s %s)." % (type(e).__name__, getattr(e, "code", "")), flush=True)
+    if CFG.slack:
+        threading.Thread(target=post, args=(_slack_text(name),), daemon=True).start()
 
 
 def _janitor():
@@ -292,9 +325,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         given = str(body.get("password") or "")
         if hmac.compare_digest(given.encode("utf-8"), CFG.password.encode("utf-8")):
+            name = " ".join("".join(c if c.isprintable() else " " for c in str(body.get("name") or "")).split())[:60]
+            if CFG.slack and not name:
+                self._send(dict(ok=False, error="Please enter your name."), code=400)
+                return
             with SESS_LOCK:
                 FAILS.pop(addr, None)
             self._send(dict(ok=True), cookie=self._cookie(_new_session(), int(CFG.session_s)))
+            _notify_sign_in(name)
         else:
             time.sleep(0.6)
             with SESS_LOCK:
@@ -313,7 +351,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         sess = self._session()
         if path in ("/", "/index.html"):
-            self._send((PAGE if sess else LOGIN_PAGE).encode("utf-8"), "text/html; charset=utf-8")
+            self._send((PAGE if sess else _login_page()).encode("utf-8"), "text/html; charset=utf-8")
         elif sess is None:
             self._send(dict(error="signed out"), code=401)
         elif path == "/api/examples":
@@ -450,6 +488,11 @@ def main_web(port=None):
     CFG.max_runs = int(_env_number("NARTFEM_STRAIN_MAX_RUNS", 1, 1, 16))
     CFG.max_cases = int(_env_number("NARTFEM_STRAIN_MAX_CASES", 24, 1, 500))
     CFG.session_s = 3600.0 * _env_number("NARTFEM_STRAIN_SESSION_HOURS", 12, 0.25, 720)
+    CFG.slack = os.environ.get("NARTFEM_STRAIN_SLACK_WEBHOOK", "").strip()
+    if CFG.slack and not CFG.slack.startswith("https://hooks.slack.com/"):
+        print("NARTFEM_STRAIN_SLACK_WEBHOOK is not a Slack webhook address; sign-in messages are off.", flush=True)
+        CFG.slack = ""
+    CFG.tz = os.environ.get("NARTFEM_STRAIN_TIMEZONE", "").strip() or CFG.tz
     RUN_SLOTS[0] = threading.BoundedSemaphore(CFG.max_runs)
     port = port or int(_env_number("PORT", 10000, 1, 65535))
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
@@ -510,6 +553,22 @@ async function go(e){e.preventDefault();
  if(d.ok){location.reload();}else{err.textContent=d.error||'Sign-in failed.';}
  return false;}
 </script></body></html>"""
+
+NAME_BOX = """ <label for="nm">Your name</label>
+ <input id="nm" type="text" maxlength="60" autocomplete="name" required autofocus style="margin-bottom:14px">
+"""
+
+
+def _login_page():
+    """The sign-in page; with Slack messages on, it also asks for a name and says so."""
+    if not CFG.slack:
+        return LOGIN_PAGE
+    return (LOGIN_PAGE
+            .replace("<p>Enter the password to continue.</p>",
+                     "<p>Enter your name and the password. Your name and sign-in time are sent to the site owner.</p>")
+            .replace(' <label for="pw">', NAME_BOX + ' <label for="pw">')
+            .replace('autocomplete="current-password" autofocus>', 'autocomplete="current-password">')
+            .replace("JSON.stringify({password:", "JSON.stringify({name:document.getElementById('nm').value,password:"))
 
 
 if __name__ == "__main__":
