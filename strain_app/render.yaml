@@ -1,0 +1,27 @@
+# Render Blueprint for the nartfem Strain Calculator (strain_app, web mode).
+# Render > New > Blueprint > this repo, Blueprint Path: strain_app/render.yaml
+# Commands run from the repo root because the app imports the nartfem package.
+services:
+  - type: web
+    name: nartfem-strain
+    runtime: python
+    plan: free
+    region: ohio
+    buildCommand: pip install -r strain_app/requirements.txt
+    startCommand: python strain_app/app.py --web
+    healthCheckPath: /healthz
+    buildFilter:                       # redeploy only when the app or the engines change
+      paths:
+        - strain_app/**
+        - nartfem/**
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: NARTFEM_STRAIN_PASSWORD   # at least 8 characters; typed in Render, never stored here
+        sync: false
+      - key: NARTFEM_STRAIN_MAX_RUNS
+        value: "1"
+      - key: NARTFEM_STRAIN_MAX_CASES
+        value: "24"
+      - key: NARTFEM_STRAIN_SESSION_HOURS
+        value: "12"
